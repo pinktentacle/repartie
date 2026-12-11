@@ -34,6 +34,12 @@
 //               as the strokes come
 //   hat, kick, snare, click (the count), guitar (Karplus-Strong strings,
 //   strummed and muted, four to the bar)
+// THE EAR.
+//   it takes its level from the room: the room's floor is followed, what
+//   the detectors hear is lifted until that floor is at -48 dBFS (by 30
+//   dB at most), and a note must stand out of the floor by the gate, not
+//   reach a fixed level: a phone's microphone, with no gain control of
+//   its own, brings an instrument far quieter than a studio's.
 //
 //   vibe(freq, vel, dur, pan)   reed(freq, vel, dur)
 //   key_on(note, vel), key_off(note), keys_off()   you_sound(k) 0 Rhodes 1 piano 2 none
@@ -43,17 +49,20 @@
 //   motor(rate, depth)          the vibraphone's motor
 //   mix(part, gain, pan), send(part, x)
 //                               parts: 0 the norns 1 you 2 bass 3 drums 4 guitar 5 the count
-//   mic(on), micgain(x), gate(x), thresh(x)   the ear
+//   mic(on), micgain(x), gate(x), thresh(x)   the ear; gate: how far a
+//                               note must stand out of the room's floor, a
+//                               ratio (2 is 6 dB)
 //   fx(name, x), space(x), level(x)
 //
 //   to the script (OSC, port 10111), while the ear listens:
-//   /repartie/pv t freq clarity amp     30 times a second
+//   /repartie/pv t freq clarity amp floor     30 times a second; amp and
+//                               floor (the room's) as they come, not lifted
 //   /repartie/onset t amp
 
 Engine_Repartie : CroneEngine {
 	var grpE, grpS, master, ride, ear, bus, sendBus, lua, osc,
 		keys, order, bassNode, bassUntil = 0, reedNode, reedFree = 0, reedLeg = 0, youSound = 0,
-		gains, pans, sends, motorRate = 4.0, motorDepth = 0.35, micGain = 1, gate = 0.02, thresh = 0.13;
+		gains, pans, sends, motorRate = 4.0, motorDepth = 0.35, micGain = 1, gate = 2, thresh = 0.13;
 
 	*new { arg context, doneCallback;
 		^super.new(context, doneCallback);
@@ -219,23 +228,42 @@ Engine_Repartie : CroneEngine {
 
 			// -------------------------------------------------------------- the ear
 			// a monophonic instrument: its pitch (and how clear it is), its
-			// loudness, and where its notes begin
+			// loudness, and where its notes begin.
+			// THE EAR HEARS A QUIET ROOM. The room's floor is the level's low,
+			// in dB: it falls to the level at once and rises 2 dB a second, so
+			// that a held note or a long phrase does not carry it up (in the
+			// first second it rises fast, to find the room). What the pitch
+			// follower and the onset detector hear is lifted until that floor
+			// is at -48 dBFS, by 30 dB at most: the pitch follower's threshold
+			// and the onset detector's whitening floor are fixed levels, which
+			// a phone's microphone did not reach. A note must then stand out of
+			// the floor by the gate (2 is 6 dB) instead of reaching a fixed
+			// level: lifted, the room's own noise would otherwise be heard as
+			// notes. The floor is never taken under -80 dBFS (a microphone
+			// with its noise suppressed is all but silent between notes).
 			SynthDef(\repartie_ear, {
-				var in = HPF.ar(SoundIn.ar(0) * \micgain.kr(1).lag(0.1), 70);
+				var raw = HPF.ar(SoundIn.ar(0) * \micgain.kr(1).lag(0.1), 70);
 				// (Amplitude.kr on an audio input runs its times 64 times too fast)
-				var amp = A2K.kr(Amplitude.ar(in, 0.004, 0.08));
+				var amp = A2K.kr(Amplitude.ar(raw, 0.004, 0.08));
+				var quiet = Slew.kr(amp.max(1e-4).ampdb, EnvGen.kr(Env([80, 80, 2], [1.2, 0.5])), 400).dbamp;
+				var lift = (0.004 / quiet).clip(1, 31.6).lag(0.5);
+				var in = raw * lift;
 				// (32 bins an octave: with 16 the search can stop a semitone off on
-				// low notes with strong second harmonics)
-				var pitch = Pitch.kr(in, 220, 80, 1400, 100, 32, 5, 0.02, 0.5, 1, 1);
+				// low notes with strong second harmonics. Its threshold is on the
+				// lifted signal: a little above the floor)
+				var pitch = Pitch.kr(in, 220, 80, 1400, 100, 32, 5, 0.006, 0.5, 1, 1);
 				var chain = FFT(LocalBuf(512), in, 0.5, 1);
 				// (with the Hann window the detection function runs low: 0.4 never
 				// fired; and a level that only wavers, a tremolo, is not a new
-				// note: the level must have risen by half again in 50 ms)
-				var rise = amp / (DelayN.kr(amp, 0.05, 0.05) + 0.002);
-				var onset = Onsets.kr(chain, \thresh.kr(0.13), \rcomplex, 0.8, 0.05, 8, 11) * (amp > (\gate.kr(0.02) * 0.7)) * (rise > 1.6);
+				// note: the level must have risen by half again in 50 ms, counted
+				// from a little above the floor, so that the room's noise wavering
+				// is not a rise either)
+				var rise = amp / (DelayN.kr(amp, 0.05, 0.05) + (quiet * 0.3));
+				var onset = Onsets.kr(chain, \thresh.kr(0.13), \rcomplex, 0.8, 0.05, 8, 11)
+					* (amp > (quiet * \gate.kr(2) * 0.7)) * (rise > 1.6);
 				var now = Sweep.kr(0, 1);
 				SendReply.kr(onset, '/repartie/onset', [now, amp]);
-				SendReply.kr(Impulse.kr(30), '/repartie/pv', [now, pitch[0], pitch[1], amp]);
+				SendReply.kr(Impulse.kr(30), '/repartie/pv', [now, pitch[0], pitch[1], amp, quiet]);
 			}),
 
 			// ----------------------------------------------------------- the master
@@ -401,8 +429,9 @@ Engine_Repartie : CroneEngine {
 			micGain = msg[1].clip(0, 16);
 			if (ear.notNil) { ear.set(\micgain, micGain) };
 		});
+		// how far above the room's floor a note must stand (a ratio)
 		this.addCommand("gate", "f", { arg msg;
-			gate = msg[1].clip(0.0001, 1);
+			gate = msg[1].clip(1, 10);
 			if (ear.notNil) { ear.set(\gate, gate) };
 		});
 		this.addCommand("thresh", "f", { arg msg;

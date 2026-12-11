@@ -83,9 +83,10 @@ chord is lit on it: its root brighter, its other tones, its scale
 dimly; the keys you press, and the notes the norns plays, flash.
 
 **The mic.** For a monophonic instrument (a voice, a horn, a whistle):
-turn **an instrument on the mic** on, set **mic gain** so that the
-loudest notes do not clip, and **mic sensitivity** so that the room
-alone makes no notes. Headphones, or the band low, keep the band out of
+turn **an instrument on the mic** on. The ear takes its level from the
+room's quiet, so a quiet microphone (a phone's) needs no **mic gain**;
+lower **mic sensitivity** if the room alone makes notes, raise it if
+soft notes are missed. Headphones, or the band low, keep the band out of
 the microphone.
 
 ## How it works
@@ -194,7 +195,10 @@ In norns-js, with the engine and the demo soloist: RMS 0.085 to 0.09 at
 peaks under 0.75. The engine at 2 % CPU on average, 3 % at its peak.
 The ear, fed a synthetic phrase through the input: every pitch right,
 eight notes of eight found loud and soft, eight repeated notes heard
-apart, a held note with a strong tremolo heard as one note.
+apart, a held note with a strong tremolo heard as one note. A
+synthetic voice on the microphone at -45 and at -55 dBFS in a -65 dBFS
+room: 14 notes each time (none without the lift); at -20 dBFS in a -45
+dBFS room the same 14 notes as without it; the room alone, none.
 What was not tested here: a real keyboard, an instrument on the
 microphone, and whether its answers please your ear -- **that is for
 you to say**.

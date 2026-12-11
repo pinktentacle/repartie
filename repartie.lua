@@ -78,9 +78,9 @@ local last_q, last_a = nil, nil  -- the last exchange (shown when stopped)
 local hinted = {}
 local player_t = -99      -- when the player last played (not the demo)
 
--- the ear
+-- the ear (ref: the player's loudest, lately, as the microphone brings it)
 local sync = { buf = {}, i = 0, off = nil }
-local mic = { note = nil, pending = nil, alt = 0, quiet = 0, soft = 0, level = 0 }
+local mic = { note = nil, pending = nil, alt = 0, quiet = 0, soft = 0, level = 0, ref = nil }
 
 local function say(s, dur)
   msg = s
@@ -591,11 +591,26 @@ local function srv_to_lua(t)
 end
 
 local function mic_on() return params:get("mic") == 2 end
-local function mic_gate() return 0.003 * 10 ^ (2 * (1 - params:get("mic_sens") / 100)) end
-local function vel_of(amp) return util.clamp(0.35 + 4 * amp, 0.3, 1) end
+-- how far a note must stand out of the room's floor (the engine follows
+-- the floor): 11 dB at 0 %, 6 dB at 60 %, 3 dB at 100 %. It was a fixed
+-- level, which a phone's microphone, with no gain control, did not reach
+local function mic_gate() return 10 ^ ((3 + 8 * (1 - params:get("mic_sens") / 100)) / 20) end
+-- the touch: the loudness against the player's own loudest notes, raised
+-- so that those sound as the demo's accents do (0.12 gives 0.83), never
+-- lowered: a quiet microphone is not all pianissimo, and one whose
+-- loudest notes reach 0.12 is heard as it was
+local function vel_of(amp)
+  local k = mic.ref and util.clamp(0.12 / mic.ref, 1, 100) or 1
+  return util.clamp(0.35 + 4 * amp * k, 0.3, 1)
+end
+-- the player's own time: before the start, or their turn (the norns'
+-- answer coming back through the microphone is not the player's touch)
+local function players_time(now)
+  return not playing or input_turn(beats_at(now)) ~= nil
+end
 
 local function on_pv(a)
-  local ts, freq, clar, amp = a[1], a[2] or 0, a[3] or 0, a[4] or 0
+  local ts, freq, clar, amp, room = a[1], a[2] or 0, a[3] or 0, a[4] or 0, a[5] or 0
   if not ts then return end
   -- the ear's clock starts with it: the smallest lag seen over the last
   -- frames is the offset (a jump: the ear was started again)
@@ -608,9 +623,18 @@ local function on_pv(a)
   sync.off = m
   mic.level = amp
   if not mic_on() then return end
-  local voiced = clar > 0.6 and amp > mic_gate() and freq > 60
+  -- a note stands out of the room's floor; and one 30 dB under the
+  -- player's loudest is over (in a very quiet room, a note's ringing tail
+  -- is not held as long as it stays above the floor)
+  local gate = math.max(room * mic_gate(), (mic.ref or 0) * 0.03)
+  local voiced = clar > 0.6 and amp > gate and freq > 60
   local mp = voiced and (69 + 12 * math.log(freq / 440) / math.log(2)) or nil
   local now = util.time()
+  -- the player's loudest follows them up at once, and down by 1 dB a
+  -- second of playing
+  if voiced and players_time(now) then
+    mic.ref = math.max(amp, (mic.ref or amp) * 0.9962)
+  end
   if mic.pending and now - mic.pending > 0.3 then mic.pending = nil end
   if mic.note then
     if not voiced then mic.quiet = mic.quiet + 1 else mic.quiet = 0 end
@@ -1076,7 +1100,11 @@ local function add_params()
   params:add_option("midi_in_ch", "midi channel", { "all", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" }, 1)
   params:add_number("grid_low", "grid's lowest note", 24, 60, 48)
   params:add_option("mic", "an instrument on the mic", { "off", "on" }, 1)
-  params:set_action("mic", function(v) engine.mic(v - 1) end)
+  params:set_action("mic", function(v)
+    -- a new start: the player's level learnt again
+    mic.ref = nil
+    engine.mic(v - 1)
+  end)
   params:add_control("micgain", "mic gain", controlspec.new(0.25, 8, "exp", 0, 1, "x"))
   params:set_action("micgain", function(v) engine.micgain(v) end)
   params:add_control("mic_sens", "mic sensitivity", controlspec.new(0, 100, "lin", 1, 60, "%"))
