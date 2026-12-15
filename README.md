@@ -77,9 +77,10 @@ turn counts as a pickup into it. Notes are heard on the beat's grid
 (eighths and triplets, sixteenths when the swing is straight); in a
 chord, the top note. The pedal (CC 64) holds your sound.
 
-**The grid** is a keyboard: rows a fourth apart (a guitar's or a bass's
-layout), the lowest note at the bottom left (C3 by default). The current
-chord is lit on it: its root brighter, its other tones, its scale
+**The grid** (64, 128 or 256) is a keyboard: rows a fourth apart (a
+guitar's or a bass's layout), the lowest note at the bottom left (C3 by
+default, C1 on a 256, whose sixteen rows go further down and up). The
+current chord is lit on it: its root brighter, its other tones, its scale
 dimly; the keys you press, and the notes the norns plays, flash.
 
 **The mic.** For a monophonic instrument (a voice, a horn, a whistle):

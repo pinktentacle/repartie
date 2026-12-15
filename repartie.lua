@@ -40,6 +40,11 @@ local function skip_splash()
 end
 
 local g = grid.connect()
+-- the grid's keys across and down: 8 x 8, 16 x 8 or 16 x 16
+local function grid_size()
+  local c, r = g.cols or 0, g.rows or 0
+  return c > 0 and math.min(c, 16) or 16, r > 0 and math.min(r, 16) or 8
+end
 local m_in, m_out
 
 local DATA = _path.data .. "repartie/"
@@ -915,27 +920,42 @@ function redraw()
 end
 
 -- ------------------------------------------------------------------------
--- the grid: a keyboard, rows a fourth apart; the chord's tones lit
+-- the grid: a keyboard, rows a fourth apart; the chord's tones lit. Sixteen
+-- rows go further both ways: they start two octaves lower
 
-local function grid_note(x, y) return params:get("grid_low") + (8 - y) * 5 + (x - 1) end
+local function grid_note(x, y)
+  local _, rows = grid_size()
+  local low = params:get("grid_low")
+  if rows > 8 then
+    low = low - 24
+    while low < 21 do low = low + 12 end
+  end
+  return low + (rows - y) * 5 + (x - 1)
+end
 
 local function grid_redraw()
   if not g then return end
+  local cols, rows = grid_size()
   g:all(0)
   local now = util.time()
   if splashing() then
     -- the opening: a phrase rises on the left, its mirror answers on the right
     local t = now - splash_t0
     local Q = { 6, 4, 3, 5, 2, 3, 1 }
+    -- drawn on sixteen by eight, whatever the grid's size
+    local h = math.max(1, rows // 8)
+    local function led(x, row, l)
+      for y = (row - 1) * h + 1, row * h do g:led(math.ceil(x * cols / 16), y, l) end
+    end
     for i, y in ipairs(Q) do
       local a = t - (0.3 + i * 0.09)
-      if a > 0 then g:led(i, y, util.clamp(math.floor(13 - a * 6), 3, 13)) end
+      if a > 0 then led(i, y, util.clamp(math.floor(13 - a * 6), 3, 13)) end
       local b = t - (1.2 + i * 0.09)
-      if b > 0 then g:led(8 + i + 1, 9 - y, util.clamp(math.floor(13 - b * 6), 3, 13)) end
+      if b > 0 then led(8 + i + 1, 9 - y, util.clamp(math.floor(13 - b * 6), 3, 13)) end
     end
     if t > 2.2 then
       local k = math.floor((t - 2.2) / 0.06) % 16 + 1
-      for y = 1, 8 do g:led(k, y, 4) end
+      for y = 1, 8 do led(k, y, 4) end
     end
     g:refresh()
     return
@@ -946,8 +966,8 @@ local function grid_redraw()
     local x, y = k:match("(%d+),(%d+)")
     down[(tonumber(y) - 1) * 16 + tonumber(x)] = true
   end
-  for y = 1, 8 do
-    for x = 1, 16 do
+  for y = 1, rows do
+    for x = 1, cols do
       local p = grid_note(x, y)
       local l = 0
       if H.is_tone(p, ch) then l = ((p - ch.root) % 12 == 0) and 5 or 3
