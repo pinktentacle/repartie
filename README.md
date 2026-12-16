@@ -23,8 +23,8 @@ note.
 ![you play: your four bars live in the top bubble, the bar of your turn on the left](screenshots/you.png)
 ![an inversion: the answer is your phrase mirrored around its first note (the dotted axis), fitted to the chords](screenshots/inversion.png)
 ![a sequence: the motif again a step higher on each new chord (the steps marked under it)](screenshots/sequence.png)
-![displaced by a beat: the same contour, a beat later (the arrow under it)](screenshots/displaced.png)
-![a quotation, then your motif: Frère Jacques over a Bb7](screenshots/quote.png)
+![displaced: the same contour, an eighth later (the arrow under it)](screenshots/displaced.png)
+![a quotation, then your motif: Frère Jacques](screenshots/quote.png)
 ![the chart: whose bars they are (the norns' lighter), the bar being played, what was heard and said](screenshots/chart.png)
 
 ## Install

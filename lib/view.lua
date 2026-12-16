@@ -260,12 +260,16 @@ end
 -- ------------------------------------------------------------------------
 -- the talk
 
+-- the form and the tempo, which loses its unit beside a long name
+local function title(d)
+  text(1, 6, d.form_name, 12)
+  local bpm = d.bpm .. " bpm"
+  if width(d.form_name) + width(bpm) > 122 then bpm = tostring(d.bpm) end
+  text(127, 6, bpm, 4, "r")
+end
+
 local function header(d)
-  if d.idle then
-    text(1, 6, d.form_name, 12)
-    text(127, 6, d.bpm .. " bpm", 4, "r")
-    return
-  end
+  if d.idle then title(d) return end
   local c = d.chord or ""
   text(1, 6, c, 15)
   if d.next_chord then text(width(c) + 5, 6, d.next_chord, 4) end
@@ -331,8 +335,14 @@ function V.talk(d, now)
   -- the legends
   if q then legend(q.label or "you", 69, 11, you_on and 15 or 6, "c") end
   if a and a.label then
-    legend(a.label, 4, 39, me_on and 15 or 5)
-    if a.label2 then legend(a.label2, 111, 39, me_on and 10 or 4, "r") end
+    local s, s2 = a.label, a.label2
+    -- both on one line: "quote:" goes first, then "my", then what follows a comma
+    local function wide() return s2 and screen.text_extents(s) + screen.text_extents(s2) > 98 end
+    if wide() then s = s:gsub("^quote: (.*)$", '"%1"') end
+    if wide() then s2 = s2:gsub("my ", "") end
+    if wide() then s = s:gsub(",.*$", "") end
+    legend(s, 4, 39, me_on and 15 or 5)
+    if s2 then legend(s2, 111, 39, me_on and 10 or 4, "r") end
   elseif d.playing or (a and a.label) then
     legend("norns", 4, 39, me_on and 15 or 5)
   end
@@ -370,8 +380,7 @@ end
 -- the chart
 
 function V.chart(d, now)
-  text(1, 6, d.form_name, 12)
-  text(127, 6, d.bpm .. " bpm", 4, "r")
+  title(d)
   local cells = d.chart or {}
   for i, c in ipairs(cells) do
     local col, row = (i - 1) % 4, (i - 1) // 4
@@ -410,10 +419,9 @@ end
 -- ------------------------------------------------------------------------
 
 function V.message(s)
-  local w = math.min(128, width(s) + 8)
-  local x = math.floor(64 - w / 2)
+  -- the whole line: what is written there is not cut in the middle
   screen.level(11)
-  screen.rect(x, 0, w, 8)
+  screen.rect(0, 0, 128, 8)
   screen.fill()
   text(64, 6, s, 0, "c")
 end
