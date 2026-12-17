@@ -1,5 +1,7 @@
 # répartie
 
+![the opening: a phrase said in one bubble, answered upside down in the other](screenshots/opening.png)
+
 Trade fours with the norns. A small band keeps time (walking bass, ride,
 hi-hat on two and four) over a form you choose: a blues in F, a minor
 blues, rhythm changes, a modal vamp in D dorian. You play four bars;
@@ -17,16 +19,6 @@ Play a MIDI keyboard, the grid, or an instrument on the microphone. No
 instrument at hand? A demo soloist plays your part until you play a
 note.
 
-![the opening: a phrase said in one bubble, answered upside down in the other](screenshots/opening.png)
-![the title](screenshots/title.png)
-![the count-off, two bars: one... two... one two three four](screenshots/countoff.png)
-![you play: your four bars live in the top bubble, the bar of your turn on the left](screenshots/you.png)
-![an inversion: the answer is your phrase mirrored around its first note (the dotted axis), fitted to the chords](screenshots/inversion.png)
-![a sequence: the motif again a step higher on each new chord (the steps marked under it)](screenshots/sequence.png)
-![displaced: the same contour, an eighth later (the arrow under it)](screenshots/displaced.png)
-![a quotation, then your motif: Frère Jacques](screenshots/quote.png)
-![the chart: whose bars they are (the norns' lighter), the bar being played, what was heard and said](screenshots/chart.png)
-
 ## Install
 
 - **norns-js**: open the scripts store (the bag button, top right), find it on the *made for
@@ -38,6 +30,11 @@ To play on the microphone in a browser, the page asks for it the first
 time you turn **an instrument on the mic** on (in the parameters).
 
 ## Play
+
+The opening plays a phrase and its answer, then builds the title with their
+notes. Any key skips it.
+
+![the title](screenshots/title.png)
 
 | | |
 |---|---|
@@ -65,10 +62,48 @@ header shows the chord, the next chord, the bar of the form and the
 tempo; the strip at the bottom is the form, a cell per bar, the norns'
 bars lighter, the bar being played white.
 
+Press K3 and the band counts in, for one bar or two (*count-off*). In the box
+in the middle, the big figure is the beat being counted, the dots are the
+beats of the whole count-off, and the words say who plays first.
+
+![the count-off, two bars: one... two... one two three four](screenshots/countoff.png)
+
+Then it is your turn. Your four bars are drawn in the top bubble, named *you*,
+and the bar of your turn is the big figure on the left. The dotted lines are
+the bar lines, and the solid line is where you are. In the bubble below, the
+three dots at the lower right mean that the norns is typing its answer.
+
+![you play: your four bars live in the top bubble, the bar of your turn on the left](screenshots/you.png)
+
+Then the norns answers. The name of its device is written over its bubble,
+and its answer is drawn there. In an **inversion**, your phrase is turned
+upside down around its first note: the dotted line is that axis.
+
+![an inversion: the answer is your phrase mirrored around its first note (the dotted axis), fitted to the chords](screenshots/inversion.png)
+
+In a **sequence**, the motif comes again on each new chord, a step higher
+(here *+1*): the small marks under the notes are the steps.
+
+![a sequence: the motif again a step higher on each new chord (the steps marked under it)](screenshots/sequence.png)
+
+In a **displacement**, your phrase comes back with the same shape but later,
+here by an eighth: the small arrow under it shows the shift.
+
+![displaced: the same contour, an eighth later (the arrow under it)](screenshots/displaced.png)
+
+In a **quotation**, the answer begins with a known tune, here Frère Jacques,
+shown between quotation marks, and your motif follows it.
+
+![a quotation, then your motif: Frère Jacques](screenshots/quote.png)
+
 **The chart.** The chords of the chorus (twelve bars at a time for
 rhythm changes), whose bars they are, the bar being played filling as it
 goes; under it, what the norns heard in your last phrase (how many
-notes, its shape, its range) and what it said.
+notes, its shape, its range) and what it said. Each box is a bar. Where a
+bar has two chords, the first is at the top left and the second at the bottom
+right. The white frame is the bar being played. The tempo is at the top right.
+
+![the chart: whose bars they are (the norns' lighter), the bar being played, what was heard and said](screenshots/chart.png)
 
 **Playing.** Start with K3: the demo plays your first four bars and the
 norns answers. Play anything and you have the floor: the demo stops,
